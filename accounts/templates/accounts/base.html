@@ -1,0 +1,185 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ page_title|default:"Dashboard" }}{% endblock %} — DriveGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Navy Blue Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <a href="{% url 'dashboard' %}" class="brand-mark" aria-label="DriveGo Home">
+          <i data-lucide="car-front"></i>
+        </a>
+        <div>
+          <div class="brand-name">DriveGo</div>
+          <div class="brand-tag">India Car Rentals</div>
+        </div>
+        <button type="button" class="sidebar-close" id="sidebarCloseBtn" aria-label="Close menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Menu</div>
+        <a href="{% url 'dashboard' %}" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="{% url 'car_list' %}" class="nav-link {% if active_nav == 'cars' %}active{% endif %}">
+          <i data-lucide="car"></i>
+          <span>Book a Car</span>
+        </a>
+        <a href="{% url 'my_bookings' %}" class="nav-link {% if active_nav == 'bookings' %}active{% endif %}">
+          <i data-lucide="calendar-check"></i>
+          <span>My Bookings</span>
+        </a>
+        <a href="{% url 'favourites' %}" class="nav-link {% if active_nav == 'favourites' %}active{% endif %}">
+          <i data-lucide="heart"></i>
+          <span>Favourites</span>
+          <span class="nav-pill" id="navFavouriteCount">{{ nav_favourite_count|default:0 }}</span>
+        </a>
+
+        <div class="nav-section-label">Account</div>
+        <a href="{% url 'profile' %}" class="nav-link {% if active_nav == 'profile' %}active{% endif %}">
+          <i data-lucide="user-circle"></i>
+          <span>My Profile</span>
+        </a>
+        <a href="{% url 'support' %}" class="nav-link {% if active_nav == 'support' %}active{% endif %}">
+          <i data-lucide="headphones"></i>
+          <span>Support</span>
+        </a>
+
+        {% if request.user.is_staff %}
+        <div class="nav-section-label">Administration</div>
+        <a href="{% url 'admin_overview' %}" class="nav-link {% if active_nav == 'admin_overview' %}active{% endif %}">
+          <i data-lucide="shield-check"></i>
+          <span>Admin Overview</span>
+        </a>
+        <a href="/admin/" class="nav-link">
+          <i data-lucide="sliders-horizontal"></i>
+          <span>Django Admin</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-help-card">
+          <p>24×7 Roadside Assistance</p>
+          <strong>1800-120-4545</strong>
+        </div>
+        <form method="post" action="{% url 'logout' %}" class="logout-form">
+          {% csrf_token %}
+          <button type="submit" class="logout-nav-btn">
+            <i data-lucide="log-out"></i>
+            <span>Logout</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <h1 class="topbar-title">{{ page_title|default:"Dashboard" }}</h1>
+        </div>
+
+        <div class="topbar-right">
+          <a href="{% url 'car_list' %}" class="topbar-cta">
+            <i data-lucide="plus"></i>
+            <span>Book a Car</span>
+          </a>
+
+          <!-- Notifications -->
+          <div class="notif-wrapper">
+            <button type="button" class="icon-btn" id="notifToggleBtn" aria-label="Notifications">
+              <i data-lucide="bell"></i>
+              {% if unread_notification_count %}
+              <span class="notif-badge" id="notifBadge">{{ unread_notification_count }}</span>
+              {% endif %}
+            </button>
+            <div class="notif-dropdown" id="notifDropdown">
+              <div class="notif-header">
+                <h4>Notifications</h4>
+                {% if unread_notification_count %}
+                <button type="button" class="notif-mark-btn" id="markAllReadBtn" data-url="{% url 'mark_notifications_read' %}">
+                  Mark all read
+                </button>
+                {% endif %}
+              </div>
+              <div class="notif-list">
+                {% for n in nav_notifications %}
+                <a href="{{ n.link|default:'#' }}" class="notif-item {% if not n.is_read %}unread{% endif %}">
+                  <div class="notif-item-title">{{ n.title }}</div>
+                  <div class="notif-item-msg">{{ n.message }}</div>
+                  <div class="notif-item-time">{{ n.created_at|timesince }} ago</div>
+                </a>
+                {% empty %}
+                <div class="notif-empty">No notifications yet.</div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <!-- User Profile Chip -->
+          <a href="{% url 'profile' %}" class="user-chip" aria-label="My Profile">
+            <div class="avatar-circle">
+              {% if user_profile and user_profile.profile_picture %}
+              <img src="{{ user_profile.profile_picture.url }}" alt="{{ request.user.username }}">
+              {% else %}
+              {{ request.user.username|slice:":1"|upper }}
+              {% endif %}
+            </div>
+            <div class="user-chip-info">
+              <div class="user-chip-name">{{ user_profile.display_name|default:request.user.username }}</div>
+              <div class="user-chip-role">@{{ request.user.username }}</div>
+            </div>
+          </a>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% if messages %}
+        <div class="messages-stack no-print">
+          {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }}">
+            <i data-lucide="{% if 'success' in message.tags %}check-circle-2{% elif 'error' in message.tags %}alert-circle{% else %}info{% endif %}"></i>
+            <span>{{ message }}</span>
+            <button type="button" class="alert-close" aria-label="Dismiss">
+              <i data-lucide="x" style="width:16px;height:16px;"></i>
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="page-footer">
+        <span>© {% now "Y" %} DriveGo Mobility India Pvt. Ltd. All rights reserved.</span>
+        <span>Transparent INR pricing · Zero hidden fees · 24×7 roadside assistance</span>
+      </footer>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="{% static 'accounts/js/main.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

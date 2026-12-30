@@ -1,0 +1,134 @@
+{% extends 'accounts/base.html' %}
+
+{% block content %}
+<div class="profile-layout">
+  <!-- Summary Card -->
+  <aside class="card card-pad" style="text-align:center;">
+    <div class="profile-avatar-lg" id="profileAvatarPreview">
+      {% if profile.profile_picture %}
+      <img src="{{ profile.profile_picture.url }}" alt="{{ profile.display_name }}">
+      {% else %}
+      {{ request.user.username|slice:":1"|upper }}
+      {% endif %}
+    </div>
+
+    <h2 style="margin:0;font-size:1.28rem;font-weight:800;color:var(--navy-900);">{{ profile.display_name }}</h2>
+    <p class="text-muted mt-1 mb-2" style="font-size:0.86rem;">@{{ request.user.username }} · {{ request.user.email }}</p>
+
+    {% if profile.city or profile.state %}
+    <div class="badge badge-info mb-2">
+      <i data-lucide="map-pin" style="width:12px;height:12px;"></i>
+      {{ profile.city }}{% if profile.city and profile.state %}, {% endif %}{{ profile.state }}
+    </div>
+    {% endif %}
+
+    <div class="form-grid-2 mt-2" style="border-top:1px solid var(--border);padding-top:16px;">
+      <div>
+        <div class="kpi-value" style="font-size:1.35rem;">{{ booking_count }}</div>
+        <div class="kpi-label">Total Bookings</div>
+      </div>
+      <div>
+        <div class="kpi-value" style="font-size:1.35rem;">{{ completed_count }}</div>
+        <div class="kpi-label">Completed Trips</div>
+      </div>
+    </div>
+
+    <div class="security-box mt-3 mb-0" style="text-align:left;">
+      <i data-lucide="shield-check" style="width:18px;height:18px;flex-shrink:0;color:var(--blue-600);"></i>
+      <span>
+        {% if profile.has_driving_licence %}
+        Driving Licence on file:<br><strong>{{ profile.masked_driving_licence }}</strong>
+        {% else %}
+        Add your driving licence to speed up pickup verification. It is encrypted at rest.
+        {% endif %}
+      </span>
+    </div>
+  </aside>
+
+  <!-- Edit Profile Form -->
+  <section class="card card-pad">
+    <h2 style="margin:0 0 6px;font-size:1.35rem;font-weight:800;color:var(--navy-900);">Profile Details</h2>
+    <p class="text-muted mt-0 mb-3" style="font-size:0.88rem;">Keep your contact details and address up to date for smooth vehicle pickups.</p>
+
+    <form method="POST" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+
+      <div class="form-grid-2 mb-2">
+        <div class="form-group">
+          <label class="form-label" for="{{ form.full_name.id_for_label }}">Full Name</label>
+          {{ form.full_name }}
+          {% for err in form.full_name.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.email.id_for_label }}">Email Address</label>
+          {{ form.email }}
+          {% for err in form.email.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-grid-2 mb-2">
+        <div class="form-group">
+          <label class="form-label" for="{{ form.phone.id_for_label }}">Phone Number</label>
+          {{ form.phone }}
+          {% for err in form.phone.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.profile_picture.id_for_label }}">Profile Picture</label>
+          {{ form.profile_picture }}
+          <span class="form-help">JPG, PNG, or WebP (max 2 MB)</span>
+          {% for err in form.profile_picture.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group mb-2">
+        <label class="form-label" for="{{ form.address.id_for_label }}">Address</label>
+        {{ form.address }}
+        {% for err in form.address.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+      </div>
+
+      <div class="form-grid-2 mb-3">
+        <div class="form-group">
+          <label class="form-label" for="{{ form.city.id_for_label }}">City</label>
+          {{ form.city }}
+          {% for err in form.city.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.state.id_for_label }}">State</label>
+          {{ form.state }}
+          {% for err in form.state.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:18px;margin-bottom:20px;">
+        <h3 style="margin:0 0 6px;font-size:1rem;display:flex;align-items:center;gap:8px;color:var(--navy-900);">
+          <i data-lucide="lock" style="width:16px;height:16px;color:var(--blue-600);"></i>
+          <span>Driving Licence Security</span>
+        </h3>
+        <p class="form-help mt-0 mb-2">
+          Your licence number is encrypted using Fernet symmetric encryption before storing in MySQL and is never shown in plain text.
+        </p>
+
+        <div class="form-group mb-1">
+          <label class="form-label" for="{{ form.driving_licence_number.id_for_label }}">
+            {% if profile.has_driving_licence %}Replace Driving Licence Number{% else %}Driving Licence Number{% endif %}
+          </label>
+          {{ form.driving_licence_number }}
+          {% for err in form.driving_licence_number.errors %}<span class="form-error">{{ err }}</span>{% endfor %}
+        </div>
+
+        {% if profile.has_driving_licence %}
+        <label class="checkbox-row mt-1">
+          {{ form.clear_licence }}
+          <span>Remove saved driving licence ({{ profile.masked_driving_licence }})</span>
+        </label>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg">
+        <i data-lucide="save"></i>
+        <span>Save Changes</span>
+      </button>
+    </form>
+  </section>
+</div>
+{% endblock %}

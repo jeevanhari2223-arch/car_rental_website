@@ -1,0 +1,96 @@
+{% extends 'accounts/base.html' %}
+{% load drivego_tags %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">My Bookings</h2>
+    <p class="section-subtitle">Track reservations, view receipts, and manage cancellations securely.</p>
+  </div>
+  <a href="{% url 'car_list' %}" class="btn btn-primary btn-sm">
+    <i data-lucide="plus"></i>
+    <span>New Booking</span>
+  </a>
+</div>
+
+<div class="status-tabs">
+  <a href="{% url 'my_bookings' %}" class="tab-pill {% if not status_filter %}active{% endif %}">
+    All <span class="tab-count">{{ status_counts.all }}</span>
+  </a>
+  <a href="?status=Pending" class="tab-pill {% if status_filter == 'Pending' %}active{% endif %}">
+    Pending <span class="tab-count">{{ status_counts.Pending }}</span>
+  </a>
+  <a href="?status=Confirmed" class="tab-pill {% if status_filter == 'Confirmed' %}active{% endif %}">
+    Confirmed <span class="tab-count">{{ status_counts.Confirmed }}</span>
+  </a>
+  <a href="?status=Completed" class="tab-pill {% if status_filter == 'Completed' %}active{% endif %}">
+    Completed <span class="tab-count">{{ status_counts.Completed }}</span>
+  </a>
+  <a href="?status=Cancelled" class="tab-pill {% if status_filter == 'Cancelled' %}active{% endif %}">
+    Cancelled <span class="tab-count">{{ status_counts.Cancelled }}</span>
+  </a>
+</div>
+
+{% if bookings %}
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Vehicle</th>
+          <th>Pickup Date</th>
+          <th>Return Date</th>
+          <th>Duration</th>
+          <th>Total Price</th>
+          <th>Status</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td><span class="ref-code">{{ b.booking_reference }}</span></td>
+          <td>
+            <div class="table-car">
+              {% if b.car.image %}
+              <img src="{{ b.car.image.url }}" alt="{{ b.car.full_name }}">
+              {% endif %}
+              <div>
+                <div style="font-weight:700;color:var(--navy-900);">{{ b.car.full_name }}</div>
+                <div class="text-muted" style="font-size:0.78rem;">{{ b.pickup_location }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ b.pickup_date|date:"d M Y" }}</td>
+          <td>{{ b.return_date|date:"d M Y" }}</td>
+          <td>{{ b.total_days }} day{{ b.total_days|pluralize }}</td>
+          <td style="font-weight:700;color:var(--navy-900);">{{ b.total_price|inr }}</td>
+          <td><span class="badge {{ b.status|status_badge_class }}">{{ b.status }}</span></td>
+          <td class="text-right">
+            <div style="display:inline-flex;gap:6px;">
+              <a href="{% url 'booking_detail' b.pk %}" class="btn btn-outline btn-sm">Details</a>
+              {% if b.can_cancel %}
+              <form method="POST" action="{% url 'cancel_booking' b.pk %}" onsubmit="return confirm('Cancel booking {{ b.booking_reference }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'accounts/partials/pagination.html' %}
+{% else %}
+<div class="card empty-state">
+  <div class="empty-icon"><i data-lucide="calendar-x" style="width:28px;height:28px;"></i></div>
+  <h3>No bookings found</h3>
+  <p>{% if status_filter %}You have no {{ status_filter|lower }} bookings.{% else %}Ready for your first trip? Browse our Indian fleet and book in minutes.{% endif %}</p>
+  <a href="{% url 'car_list' %}" class="btn btn-primary">Explore Cars</a>
+</div>
+{% endif %}
+{% endblock %}

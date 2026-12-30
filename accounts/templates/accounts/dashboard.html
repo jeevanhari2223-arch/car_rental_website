@@ -1,0 +1,170 @@
+{% extends 'accounts/base.html' %}
+{% load static drivego_tags %}
+
+{% block content %}
+<!-- Hero Banner -->
+<section class="hero-banner" style="background-image:url('{% static 'accounts/images/hero-banner.jpg' %}');">
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+      <span>Welcome back, {{ user_profile.display_name|default:request.user.username }}</span>
+    </div>
+    <h1>Rent a Car for Your Next Journey</h1>
+    <p>Wide range of cars. Best prices. Easy booking.</p>
+    <div class="hero-actions">
+      <a href="{% url 'car_list' %}" class="btn btn-primary btn-lg">
+        <i data-lucide="car"></i>
+        <span>Book a Car Now</span>
+      </a>
+      <a href="{% url 'my_bookings' %}" class="btn hero-btn-ghost btn-lg">
+        <i data-lucide="calendar-check"></i>
+        <span>View My Bookings</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Vehicle Search Section -->
+<section class="search-panel" aria-label="Search vehicles">
+  <form method="GET" action="{% url 'car_list' %}" class="search-grid">
+    <div class="form-group">
+      <label class="form-label" for="search-location">
+        <i data-lucide="map-pin"></i> Pickup Location
+      </label>
+      <select name="location" id="search-location" class="form-control">
+        <option value="">All Indian Cities</option>
+        {% for city in locations %}
+        <option value="{{ city }}">{{ city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="search-pickup">
+        <i data-lucide="calendar"></i> Pickup Date
+      </label>
+      <input type="date" name="pickup_date" id="search-pickup" class="form-control" min="{{ today_iso }}" value="{{ today_iso }}">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="search-return">
+        <i data-lucide="calendar-days"></i> Return Date
+      </label>
+      <input type="date" name="return_date" id="search-return" class="form-control" min="{{ today_iso }}" value="{{ tomorrow_iso }}">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg">
+      <i data-lucide="search"></i>
+      <span>Search Cars</span>
+    </button>
+  </form>
+</section>
+
+<!-- KPI Overview -->
+<section class="kpi-grid" aria-label="Account summary">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i data-lucide="calendar-clock"></i></div>
+    <div>
+      <div class="kpi-label">Active Bookings</div>
+      <div class="kpi-value">{{ stats.active_bookings }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i data-lucide="car-front"></i></div>
+    <div>
+      <div class="kpi-label">Available Fleet</div>
+      <div class="kpi-value">{{ stats.available_fleet }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon amber"><i data-lucide="heart"></i></div>
+    <div>
+      <div class="kpi-label">Saved Cars</div>
+      <div class="kpi-value">{{ stats.saved_cars }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon navy"><i data-lucide="wallet"></i></div>
+    <div>
+      <div class="kpi-label">Total Trips Spend</div>
+      <div class="kpi-value">{{ stats.total_spent|inr }}</div>
+    </div>
+  </div>
+</section>
+
+{% if upcoming_booking %}
+<section class="trip-banner">
+  <div class="trip-banner-info">
+    <div class="trip-banner-icon"><i data-lucide="navigation"></i></div>
+    <div>
+      <h4>Upcoming Trip: {{ upcoming_booking.car.full_name }}</h4>
+      <p>
+        Ref <strong>{{ upcoming_booking.booking_reference }}</strong> ·
+        {{ upcoming_booking.pickup_location }} ·
+        {{ upcoming_booking.pickup_date|date:"d M Y" }} → {{ upcoming_booking.return_date|date:"d M Y" }}
+      </p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="badge {{ upcoming_booking.status|status_badge_class }}">{{ upcoming_booking.status }}</span>
+    <a href="{% url 'booking_detail' upcoming_booking.pk %}" class="btn btn-primary btn-sm">View Booking</a>
+  </div>
+</section>
+{% endif %}
+
+<!-- Recommended Cars -->
+<section class="mb-3">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Recommended Cars</h2>
+      <p class="section-subtitle">Top-rated drives handpicked for comfort, safety, and value across India.</p>
+    </div>
+    <a href="{% url 'car_list' %}?sort=rating" class="section-link">
+      <span>See all recommended</span>
+      <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+    </a>
+  </div>
+  <div class="cars-grid cars-grid-4">
+    {% for car in recommended_cars %}
+      {% include 'accounts/partials/car_card.html' %}
+    {% empty %}
+      <div class="card card-pad" style="grid-column:1 / -1;">
+        <p class="text-muted mb-0">No vehicles added yet. Use Django Admin to add cars or run the seed command.</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Available Cars -->
+<section class="mt-4">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Available Cars</h2>
+      <p class="section-subtitle">Ready to book now with transparent daily rates in INR.</p>
+    </div>
+    <a href="{% url 'car_list' %}" class="section-link">
+      <span>Browse full fleet</span>
+      <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+    </a>
+  </div>
+  <div class="cars-grid">
+    {% for car in available_cars %}
+      {% include 'accounts/partials/car_card.html' %}
+    {% empty %}
+      <div class="card card-pad" style="grid-column:1 / -1;">
+        <p class="text-muted mb-0">No available cars right now. Check back shortly!</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+<!-- Logout -->
+<div class="logout-section">
+    <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">
+            <i data-lucide="log-out"></i>
+            <span>Logout</span>
+        </button>
+    </form>
+</div>
+{% endblock %}

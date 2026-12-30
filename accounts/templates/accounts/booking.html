@@ -1,0 +1,149 @@
+{% extends 'accounts/base.html' %}
+{% load drivego_tags %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard' %}">Dashboard</a>
+  <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+  <a href="{% url 'car_detail' car.pk %}">{{ car.full_name }}</a>
+  <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+  <span>Confirm Booking</span>
+</nav>
+
+<div class="detail-layout">
+  <!-- Booking Form -->
+  <section class="card card-pad">
+    <h2 style="margin:0 0 6px;font-size:1.45rem;font-weight:800;color:var(--navy-900);">Complete Your Reservation</h2>
+    <p class="text-muted mt-0 mb-3" style="font-size:0.9rem;">
+      Choose your pickup city and rental dates. No hidden charges — total price is calculated automatically on the server.
+    </p>
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-error mb-2">
+      <i data-lucide="alert-circle"></i>
+      <div>
+        {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div
+      id="bookingCalculator"
+      data-rate="{{ car.price_per_day }}"
+      data-avail-url="{% url 'check_availability_api' car.pk %}"
+    >
+      <form method="POST" novalidate>
+        {% csrf_token %}
+
+        <div class="form-group mb-2">
+          <label class="form-label" for="{{ form.pickup_location.id_for_label }}">
+            <i data-lucide="map-pin"></i> Pickup Location
+          </label>
+          {{ form.pickup_location }}
+          {% for err in form.pickup_location.errors %}
+          <span class="form-error">{{ err }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="form-grid-2 mb-2">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.pickup_date.id_for_label }}">
+              <i data-lucide="calendar"></i> Pickup Date
+            </label>
+            {{ form.pickup_date }}
+            {% for err in form.pickup_date.errors %}
+            <span class="form-error">{{ err }}</span>
+            {% endfor %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.return_date.id_for_label }}">
+              <i data-lucide="calendar-days"></i> Return Date
+            </label>
+            {{ form.return_date }}
+            {% for err in form.return_date.errors %}
+            <span class="form-error">{{ err }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div id="availabilityStatus" class="availability-pill" style="display:none;"></div>
+
+        <div class="form-group mt-2 mb-3">
+          <label class="form-label" for="{{ form.notes.id_for_label }}">
+            <i data-lucide="message-square"></i> Special Requests (Optional)
+          </label>
+          {{ form.notes }}
+          {% for err in form.notes.errors %}
+          <span class="form-error">{{ err }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="security-box">
+          <i data-lucide="lock" style="width:18px;height:18px;flex-shrink:0;color:var(--blue-600);"></i>
+          <span>
+            Formula: <strong>Number of rental days × {{ car.price_per_day|inr }}/day</strong>.
+            Your final booking amount is securely computed on the server before saving.
+          </span>
+        </div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button type="submit" id="confirmBookingBtn" class="btn btn-primary btn-lg" {% if not car.is_available %}disabled{% endif %}>
+            <i data-lucide="check-circle-2"></i>
+            <span>Confirm Booking</span>
+          </button>
+          <a href="{% url 'car_detail' car.pk %}" class="btn btn-outline btn-lg">Back to Car</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Vehicle & Cost Summary -->
+  <aside class="card card-pad sticky-book-card">
+    <div style="border-radius:12px;overflow:hidden;aspect-ratio:16/10;margin-bottom:16px;background:#e2e8f0;">
+      {% if car.image %}
+      <img src="{{ car.image.url }}" alt="{{ car.full_name }}" style="width:100%;height:100%;object-fit:cover;">
+      {% endif %}
+    </div>
+
+    <div class="car-brand">{{ car.brand }} · {{ car.category }}</div>
+    <h3 style="margin:2px 0 6px;font-size:1.2rem;font-weight:800;color:var(--navy-900);">{{ car.full_name }}</h3>
+    <div class="car-specs" style="margin-top:8px;">
+      <div class="car-spec"><i data-lucide="users"></i> {{ car.seats }} Seats</div>
+      <div class="car-spec"><i data-lucide="fuel"></i> {{ car.fuel_type }}</div>
+      <div class="car-spec"><i data-lucide="cog"></i> {{ car.transmission }}</div>
+    </div>
+
+    <div class="price-summary">
+      <div class="summary-row">
+        <span>Daily Rental Price</span>
+        <span>{{ car.price_per_day|inr }}</span>
+      </div>
+      <div class="summary-row">
+        <span>Rental Duration</span>
+        <span id="calcDays">—</span>
+      </div>
+      <div class="summary-row">
+        <span>Roadside Assistance</span>
+        <span style="color:var(--success-text);font-weight:600;">Included</span>
+      </div>
+      <div class="summary-row total">
+        <span>Total Amount</span>
+        <span id="calcTotal">{{ car.price_per_day|inr }}</span>
+      </div>
+    </div>
+
+    {% if reserved_ranges %}
+    <div class="reserved-list">
+      <div style="font-size:0.78rem;font-weight:700;color:var(--navy-900);margin-bottom:4px;">Blocked Dates</div>
+      {% for r in reserved_ranges %}
+      <div class="reserved-item">
+        <span>{{ r.pickup_date|date:"d M" }} – {{ r.return_date|date:"d M Y" }}</span>
+        <span class="badge {{ r.status|status_badge_class }}" style="font-size:0.68rem;">Reserved</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

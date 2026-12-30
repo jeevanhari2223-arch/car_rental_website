@@ -1,0 +1,162 @@
+{% extends 'accounts/base.html' %}
+{% load drivego_tags %}
+
+{% block content %}
+<div class="catalog-layout">
+  <!-- Filters Sidebar -->
+  <aside class="filter-panel" aria-label="Vehicle filters">
+    <h3>
+      <span>Filters</span>
+      <a href="{% url 'car_list' %}" style="font-size:0.78rem;color:var(--blue-600);font-weight:600;">Reset all</a>
+    </h3>
+
+    <form method="GET" action="{% url 'car_list' %}">
+      <div class="form-group">
+        <label class="form-label" for="f-q">Search</label>
+        <input type="text" name="q" id="f-q" value="{{ filters.q }}" class="form-control" placeholder="Creta, Swift, EV...">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-location">Pickup City</label>
+        <select name="location" id="f-location" class="form-control">
+          <option value="">All cities</option>
+          {% for city in locations %}
+          <option value="{{ city }}" {% if filters.location == city %}selected{% endif %}>{{ city }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-pickup">Pickup Date</label>
+        <input type="date" name="pickup_date" id="f-pickup" value="{{ filters.pickup_date }}" min="{{ today_iso }}" class="form-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-return">Return Date</label>
+        <input type="date" name="return_date" id="f-return" value="{{ filters.return_date }}" min="{{ today_iso }}" class="form-control">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-category">Category</label>
+        <select name="category" id="f-category" class="form-control">
+          <option value="">All categories</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-fuel">Fuel Type</label>
+        <select name="fuel_type" id="f-fuel" class="form-control">
+          <option value="">Any fuel</option>
+          {% for f in fuel_types %}
+          <option value="{{ f }}" {% if filters.fuel_type == f %}selected{% endif %}>{{ f }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-trans">Transmission</label>
+        <select name="transmission" id="f-trans" class="form-control">
+          <option value="">Any transmission</option>
+          {% for t in transmissions %}
+          <option value="{{ t }}" {% if filters.transmission == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-seats">Minimum Seats</label>
+        <select name="seats" id="f-seats" class="form-control">
+          <option value="">Any</option>
+          <option value="5" {% if filters.seats == '5' %}selected{% endif %}>5+ Seats</option>
+          <option value="7" {% if filters.seats == '7' %}selected{% endif %}>7+ Seats</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-price">Max Price / Day (₹)</label>
+        <select name="max_price" id="f-price" class="form-control">
+          <option value="">No limit</option>
+          <option value="2500" {% if filters.max_price == '2500' %}selected{% endif %}>Up to ₹2,500</option>
+          <option value="3500" {% if filters.max_price == '3500' %}selected{% endif %}>Up to ₹3,500</option>
+          <option value="5000" {% if filters.max_price == '5000' %}selected{% endif %}>Up to ₹5,000</option>
+          <option value="7500" {% if filters.max_price == '7500' %}selected{% endif %}>Up to ₹7,500</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-row">
+          <input type="checkbox" name="available" value="1" {% if filters.available == '1' %}checked{% endif %}>
+          <span>Show available cars only</span>
+        </label>
+      </div>
+
+      <input type="hidden" name="sort" value="{{ filters.sort }}">
+
+      <button type="submit" class="btn btn-primary btn-block mt-1">
+        <i data-lucide="sliders-horizontal"></i>
+        <span>Apply Filters</span>
+      </button>
+    </form>
+  </aside>
+
+  <!-- Results Column -->
+  <div>
+    {% if date_error %}
+    <div class="alert alert-warning mb-2">
+      <i data-lucide="alert-triangle"></i>
+      <span>{{ date_error }}</span>
+    </div>
+    {% endif %}
+
+    <div class="catalog-toolbar">
+      <div>
+        <h2 class="section-title" style="font-size:1.15rem;">
+          {{ total_results }} Vehicle{{ total_results|pluralize }} Found
+        </h2>
+        {% if rental_days %}
+        <p class="section-subtitle">
+          Showing cars free from {{ filters.pickup_date }} to {{ filters.return_date }} ({{ rental_days }} day{{ rental_days|pluralize }}).
+        </p>
+        {% elif filters.location %}
+        <p class="section-subtitle">Showing vehicles in {{ filters.location }}.</p>
+        {% endif %}
+      </div>
+
+      <form method="GET" action="{% url 'car_list' %}" style="display:flex;align-items:center;gap:8px;">
+        {% for key, val in filters.items %}
+          {% if key != 'sort' and val %}
+          <input type="hidden" name="{{ key }}" value="{{ val }}">
+          {% endif %}
+        {% endfor %}
+        <label for="sort-select" class="text-muted" style="font-size:0.84rem;font-weight:600;">Sort:</label>
+        <select name="sort" id="sort-select" class="form-control" style="width:auto;padding:7px 12px;" onchange="this.form.submit()">
+          <option value="recommended" {% if filters.sort == 'recommended' %}selected{% endif %}>Recommended</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>Highest Rated</option>
+          <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest Model</option>
+        </select>
+      </form>
+    </div>
+
+    {% if cars %}
+    <div class="cars-grid">
+      {% for car in cars %}
+        {% include 'accounts/partials/car_card.html' %}
+      {% endfor %}
+    </div>
+    {% include 'accounts/partials/pagination.html' %}
+    {% else %}
+    <div class="card empty-state">
+      <div class="empty-icon"><i data-lucide="search-x" style="width:28px;height:28px;"></i></div>
+      <h3>No vehicles match your search</h3>
+      <p>Try widening your dates, switching city, or clearing a filter.</p>
+      <a href="{% url 'car_list' %}" class="btn btn-primary">Reset Filters</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

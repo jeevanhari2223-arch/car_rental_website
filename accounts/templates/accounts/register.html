@@ -1,0 +1,162 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — DriveGo Car Rentals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-visual" style="background-image:url('{% static 'accounts/images/hero-banner.jpg' %}');">
+      <div class="auth-brand">
+        <div class="brand-mark">
+          <i data-lucide="car-front"></i>
+        </div>
+        <div>
+          <div class="brand-name">DriveGo</div>
+          <div class="brand-tag">India's Modern Car Rental Platform</div>
+        </div>
+      </div>
+
+      <div class="auth-hero-copy">
+        <h1>Join DriveGo and hit the road in minutes.</h1>
+        <p>Create your free account to unlock real-time availability, instant INR trip calculations, saved favourites, and seamless booking management.</p>
+      </div>
+
+      <div class="auth-perks">
+        <div class="auth-perk"><i data-lucide="lock" style="width:18px;height:18px;"></i> Encrypted Profile Security</div>
+        <div class="auth-perk"><i data-lucide="zap" style="width:18px;height:18px;"></i> Instant Booking Reference</div>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-brand mb-2" style="color:var(--navy-900);">
+          <div class="brand-mark" style="width:36px;height:36px;">
+            <i data-lucide="car-front" style="width:18px;height:18px;"></i>
+          </div>
+          <span style="font-size:1.15rem;font-weight:800;letter-spacing:-0.02em;">DriveGo</span>
+        </div>
+
+        <h2>Create your account</h2>
+        <p class="auth-subtitle">Start booking well-maintained cars across India.</p>
+
+        {% if messages %}
+        <div class="messages-stack">
+          {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }}">
+            <i data-lucide="{% if 'success' in message.tags %}check-circle-2{% elif 'error' in message.tags %}alert-circle{% else %}info{% endif %}" style="width:17px;height:17px;flex-shrink:0;"></i>
+            <span>{{ message }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'register' %}" onsubmit="return validateRegisterForm()">
+          {% csrf_token %}
+
+          <div class="form-group">
+            <label class="form-label" for="reg-fullname">Full Name (Optional)</label>
+            <input
+              type="text"
+              name="full_name"
+              id="reg-fullname"
+              class="form-control"
+              placeholder="e.g., Arjun Nair"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reg-username">Username</label>
+            <input
+              type="text"
+              name="username"
+              id="reg-username"
+              class="form-control"
+              placeholder="Choose a username"
+              autocomplete="username"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reg-email">Email Address</label>
+            <input
+              type="email"
+              name="email"
+              id="reg-email"
+              class="form-control"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reg-password">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                name="password"
+                id="reg-password"
+                class="form-control"
+                placeholder="At least 8 characters"
+                autocomplete="new-password"
+                required
+              >
+              <button
+                type="button"
+                class="password-toggle-btn"
+                onclick="togglePassword('reg-password', this)"
+                aria-label="Show password"
+              >
+                <i data-lucide="eye" style="width:18px;height:18px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reg-confirm">Confirm Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                name="confirm_password"
+                id="reg-confirm"
+                class="form-control"
+                placeholder="Re-enter password"
+                autocomplete="new-password"
+                required
+              >
+              <button
+                type="button"
+                class="password-toggle-btn"
+                onclick="togglePassword('reg-confirm', this)"
+                aria-label="Show password"
+              >
+                <i data-lucide="eye" style="width:18px;height:18px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">
+            <span>Create Free Account</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <p class="auth-footer-link">
+          Already have an account? <a href="{% url 'login' %}">Sign in</a>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="{% static 'accounts/js/main.js' %}"></script>
+</body>
+</html>

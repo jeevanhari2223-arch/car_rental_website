@@ -1,0 +1,213 @@
+{% extends 'accounts/base.html' %}
+{% load drivego_tags %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard' %}">Dashboard</a>
+  <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+  <a href="{% url 'car_list' %}">Explore Cars</a>
+  <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+  <span>{{ car.full_name }}</span>
+</nav>
+
+<div class="detail-layout">
+  <!-- Left Column: Gallery, Specs, Description, Amenities -->
+  <div style="display:flex;flex-direction:column;gap:22px;">
+    <section class="card card-pad">
+      <div class="gallery-main">
+        {% if car.image %}
+        <img id="galleryMainImg" src="{{ car.image.url }}" alt="{{ car.full_name }}">
+        {% else %}
+        <div class="car-placeholder" style="height:100%;">
+          <i data-lucide="car-front" style="width:56px;height:56px;"></i>
+          <span>{{ car.full_name }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if gallery %}
+      <div class="gallery-thumbs">
+        {% if car.image %}
+        <button type="button" class="gallery-thumb active" data-src="{{ car.image.url }}">
+          <img src="{{ car.image.url }}" alt="{{ car.full_name }} main photo">
+        </button>
+        {% endif %}
+        {% for item in gallery %}
+        <button type="button" class="gallery-thumb" data-src="{{ item.image.url }}" title="{{ item.caption }}">
+          <img src="{{ item.image.url }}" alt="{{ item.caption|default:car.full_name }}">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-top:20px;flex-wrap:wrap;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+            <span class="car-category-pill">{{ car.category }}</span>
+            {% if car.is_available %}
+            <span class="badge badge-success">Available</span>
+            {% else %}
+            <span class="badge badge-danger">Unavailable</span>
+            {% endif %}
+            <span class="car-rating"><i data-lucide="star"></i> {{ car.rating }}</span>
+          </div>
+          <h2 style="margin:0;font-size:1.75rem;font-weight:800;color:var(--navy-900);letter-spacing:-0.02em;">
+            {{ car.full_name }}
+          </h2>
+          <p class="text-muted mt-1 mb-0" style="display:flex;align-items:center;gap:6px;font-size:0.9rem;">
+            <i data-lucide="map-pin" style="width:15px;height:15px;"></i>
+            Pickup Hub: <strong>{{ car.location }}</strong> · Model Year {{ car.model_year }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-outline btn-sm {% if is_favourite %}is-fav{% endif %}"
+          data-fav-url="{% url 'toggle_favourite' car.pk %}"
+        >
+          <i data-lucide="heart"></i>
+          <span>{% if is_favourite %}Saved{% else %}Save Car{% endif %}</span>
+        </button>
+      </div>
+
+      <div class="spec-tiles">
+        <div class="spec-tile">
+          <div class="spec-tile-label">Seating</div>
+          <div class="spec-tile-value">{{ car.seats }} Passengers</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-tile-label">Fuel Type</div>
+          <div class="spec-tile-value">{{ car.fuel_type }}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-tile-label">Transmission</div>
+          <div class="spec-tile-value">{{ car.transmission }}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-tile-label">Model Year</div>
+          <div class="spec-tile-value">{{ car.model_year }}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-tile-label">Efficiency / Range</div>
+          <div class="spec-tile-value">{{ car.mileage|default:"Standard" }}</div>
+        </div>
+        <div class="spec-tile">
+          <div class="spec-tile-label">Luggage Boot</div>
+          <div class="spec-tile-value">{{ car.luggage_capacity|default:"Ample" }}</div>
+        </div>
+      </div>
+
+      <h3 style="margin:20px 0 8px;font-size:1.05rem;">About this vehicle</h3>
+      <p style="margin:0;color:var(--text-secondary);line-height:1.68;">{{ car.description }}</p>
+    </section>
+
+    <section class="card card-pad">
+      <h3 style="margin:0 0 14px;font-size:1.08rem;">Features & Amenities</h3>
+      <div class="amenity-grid">
+        {% for feat in car.feature_list %}
+        <div class="amenity-item">
+          <i data-lucide="check-circle-2"></i>
+          <span>{{ feat }}</span>
+        </div>
+        {% empty %}
+        <p class="text-muted mb-0">Standard safety and comfort package included.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- Right Column: Sticky Price & Quick Booking Card -->
+  <aside class="card card-pad sticky-book-card">
+    <div class="price-highlight">
+      <strong>{{ car.price_per_day|inr }}</strong>
+      <span class="text-muted">/ day (incl. basic cover)</span>
+    </div>
+
+    <div
+      id="bookingCalculator"
+      data-rate="{{ car.price_per_day }}"
+      data-avail-url="{% url 'check_availability_api' car.pk %}"
+    >
+      <form method="GET" action="{% url 'book_car' car.pk %}">
+        <div class="form-group mb-2">
+          <label class="form-label" for="detail-location">
+            <i data-lucide="map-pin"></i> Pickup Location
+          </label>
+          <input type="text" id="detail-location" name="location" value="{{ prefill_location }}" class="form-control" readonly>
+        </div>
+
+        <div class="form-grid-2 mb-2">
+          <div class="form-group">
+            <label class="form-label" for="id_pickup_date">Pickup Date</label>
+            <input type="date" id="id_pickup_date" name="pickup_date" value="{{ prefill_pickup }}" min="{{ today_iso }}" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_return_date">Return Date</label>
+            <input type="date" id="id_return_date" name="return_date" value="{{ prefill_return }}" min="{{ today_iso }}" class="form-control" required>
+          </div>
+        </div>
+
+        <div id="availabilityStatus" class="availability-pill" style="display:none;"></div>
+
+        <div class="price-summary">
+          <div class="summary-row">
+            <span>Daily Rate</span>
+            <span>{{ car.price_per_day|inr }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Estimated Duration</span>
+            <span id="calcDays">2 days</span>
+          </div>
+          <div class="summary-row total">
+            <span>Estimated Total</span>
+            <span id="calcTotal">{{ car.price_per_day|inr }}</span>
+          </div>
+        </div>
+
+        {% if car.is_available %}
+        <button type="submit" id="confirmBookingBtn" class="btn btn-primary btn-lg btn-block">
+          <i data-lucide="calendar-check"></i>
+          <span>Book Now</span>
+        </button>
+        {% else %}
+        <button type="button" class="btn btn-outline btn-lg btn-block" disabled>
+          Currently Unavailable
+        </button>
+        {% endif %}
+      </form>
+    </div>
+
+    <div class="security-box mt-2 mb-0">
+      <i data-lucide="shield-check" style="width:18px;height:18px;flex-shrink:0;color:var(--blue-600);"></i>
+      <span>Final rental amount is always verified and calculated securely on our server at confirmation.</span>
+    </div>
+
+    {% if reserved_ranges %}
+    <div class="reserved-list">
+      <div style="font-size:0.78rem;font-weight:700;color:var(--navy-900);margin-bottom:4px;">Upcoming Reserved Dates</div>
+      {% for r in reserved_ranges %}
+      <div class="reserved-item">
+        <span>{{ r.pickup_date|date:"d M" }} – {{ r.return_date|date:"d M Y" }}</span>
+        <span class="badge {{ r.status|status_badge_class }}" style="font-size:0.68rem;">Reserved</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+</div>
+
+{% if similar_cars %}
+<section class="mt-4">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Similar Vehicles You Might Like</h2>
+    </div>
+  </div>
+  <div class="cars-grid">
+    {% for car in similar_cars %}
+      {% include 'accounts/partials/car_card.html' %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

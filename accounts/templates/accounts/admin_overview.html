@@ -1,0 +1,131 @@
+{% extends 'accounts/base.html' %}
+{% load drivego_tags %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">DriveGo Admin Overview</h2>
+    <p class="section-subtitle">Live booking stats, fleet capacity, and quick booking status controls.</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/admin/accounts/car/add/" class="btn btn-primary btn-sm">
+      <i data-lucide="plus"></i> Add Vehicle
+    </a>
+    <a href="/admin/accounts/car/" class="btn btn-outline btn-sm">Manage Fleet</a>
+    <a href="/admin/auth/user/" class="btn btn-outline btn-sm">Customers</a>
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i data-lucide="indian-rupee"></i></div>
+    <div>
+      <div class="kpi-label">Confirmed Revenue</div>
+      <div class="kpi-value">{{ stats.total_revenue|inr }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon amber"><i data-lucide="clock"></i></div>
+    <div>
+      <div class="kpi-label">Pending Bookings</div>
+      <div class="kpi-value">{{ stats.pending_bookings }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i data-lucide="car"></i></div>
+    <div>
+      <div class="kpi-label">Fleet Available</div>
+      <div class="kpi-value">{{ stats.available_cars }} / {{ stats.total_cars }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon navy"><i data-lucide="users"></i></div>
+    <div>
+      <div class="kpi-label">Registered Customers</div>
+      <div class="kpi-value">{{ stats.total_customers }}</div>
+    </div>
+  </div>
+</section>
+
+<div class="detail-layout" style="grid-template-columns:1.7fr 1fr;">
+  <section class="card">
+    <div class="card-pad" style="padding-bottom:12px;">
+      <h3 style="margin:0;font-size:1.08rem;">Recent Bookings</h3>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Customer / Car</th>
+            <th>Dates</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+          <tr>
+            <td><span class="ref-code">{{ b.booking_reference }}</span></td>
+            <td>
+              <div style="font-weight:700;">{{ b.car.full_name }}</div>
+              <div class="text-muted" style="font-size:0.78rem;">@{{ b.user.username }} · {{ b.pickup_location }}</div>
+            </td>
+            <td style="white-space:nowrap;font-size:0.82rem;">{{ b.pickup_date|date:"d M" }} – {{ b.return_date|date:"d M" }}</td>
+            <td style="font-weight:700;">{{ b.total_price|inr }}</td>
+            <td><span class="badge {{ b.status|status_badge_class }}">{{ b.status }}</span></td>
+            <td class="text-right">
+              <div style="display:inline-flex;gap:5px;">
+                {% if b.status == 'Pending' %}
+                <form method="POST" action="{% url 'admin_update_booking_status' b.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="Confirmed">
+                  <button type="submit" class="btn btn-success-outline btn-sm">Confirm</button>
+                </form>
+                <form method="POST" action="{% url 'admin_update_booking_status' b.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="Cancelled">
+                  <button type="submit" class="btn btn-danger-outline btn-sm">Cancel</button>
+                </form>
+                {% elif b.status == 'Confirmed' %}
+                <form method="POST" action="{% url 'admin_update_booking_status' b.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="Completed">
+                  <button type="submit" class="btn btn-outline btn-sm">Complete</button>
+                </form>
+                {% else %}
+                <span class="text-muted" style="font-size:0.78rem;">—</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-muted" style="text-align:center;padding:28px;">No bookings yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="card card-pad">
+    <h3 style="margin:0 0 14px;font-size:1.08rem;">Booking Status Breakdown</h3>
+    <div class="price-summary" style="margin-top:0;">
+      <div class="summary-row"><span>Total Bookings</span><strong>{{ stats.total_bookings }}</strong></div>
+      <div class="summary-row"><span>Pending</span><strong>{{ stats.pending_bookings }}</strong></div>
+      <div class="summary-row"><span>Confirmed</span><strong>{{ stats.confirmed_bookings }}</strong></div>
+      <div class="summary-row"><span>Completed</span><strong>{{ stats.completed_bookings }}</strong></div>
+      <div class="summary-row"><span>Cancelled</span><strong>{{ stats.cancelled_bookings }}</strong></div>
+      <div class="summary-row total"><span>Open Support Tickets</span><strong>{{ stats.open_tickets }}</strong></div>
+    </div>
+
+    <h3 style="margin:18px 0 10px;font-size:1.02rem;">Most Popular Vehicles</h3>
+    {% for car in top_cars %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;">
+      <span style="font-size:0.86rem;font-weight:600;">{{ car.full_name }}</span>
+      <span class="badge badge-neutral">{{ car.booking_count }} trip{{ car.booking_count|pluralize }}</span>
+    </div>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}

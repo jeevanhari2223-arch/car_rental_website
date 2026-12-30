@@ -1,0 +1,24 @@
+{% load drivego_tags %}
+{% if page_obj.has_other_pages %}
+<nav class="pagination" aria-label="Pagination">
+  {% if page_obj.has_previous %}
+  <a href="?{% query_replace page=page_obj.previous_page_number %}" class="page-link" aria-label="Previous">
+    <i data-lucide="chevron-left" style="width:16px;height:16px;"></i>
+  </a>
+  {% endif %}
+
+  {% for num in page_obj.paginator.page_range %}
+    {% if page_obj.number == num %}
+    <span class="page-link active">{{ num }}</span>
+    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+    <a href="?{% query_replace page=num %}" class="page-link">{{ num }}</a>
+    {% endif %}
+  {% endfor %}
+
+  {% if page_obj.has_next %}
+  <a href="?{% query_replace page=page_obj.next_page_number %}" class="page-link" aria-label="Next">
+    <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+  </a>
+  {% endif %}
+</nav>
+{% endif %}

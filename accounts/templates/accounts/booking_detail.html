@@ -1,0 +1,125 @@
+{% extends 'accounts/base.html' %}
+{% load drivego_tags %}
+
+{% block content %}
+<nav class="breadcrumb no-print" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard' %}">Dashboard</a>
+  <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+  <a href="{% url 'my_bookings' %}">My Bookings</a>
+  <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+  <span>{{ booking.booking_reference }}</span>
+</nav>
+
+<div class="detail-layout">
+  <section class="card card-pad">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:20px;">
+      <div>
+        <div class="text-muted" style="font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Booking Reference</div>
+        <h2 style="margin:4px 0 0;font-size:1.6rem;font-weight:800;font-family:ui-monospace,Menlo,monospace;color:var(--navy-900);">
+          {{ booking.booking_reference }}
+        </h2>
+        <div class="text-muted" style="font-size:0.82rem;margin-top:4px;">Booked on {{ booking.created_at|date:"d M Y, h:i A" }}</div>
+      </div>
+      <span class="badge {{ booking.status|status_badge_class }}" style="font-size:0.88rem;padding:6px 14px;">
+        {{ booking.status }}
+      </span>
+    </div>
+
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:22px;">
+      <div style="width:170px;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#e2e8f0;flex-shrink:0;">
+        {% if booking.car.image %}
+        <img src="{{ booking.car.image.url }}" alt="{{ booking.car.full_name }}" style="width:100%;height:100%;object-fit:cover;">
+        {% endif %}
+      </div>
+      <div>
+        <div class="car-brand">{{ booking.car.brand }} · {{ booking.car.category }}</div>
+        <h3 style="margin:2px 0 6px;font-size:1.3rem;font-weight:800;color:var(--navy-900);">
+          <a href="{% url 'car_detail' booking.car.pk %}">{{ booking.car.full_name }}</a>
+        </h3>
+        <div class="text-muted" style="font-size:0.86rem;">
+          {{ booking.car.seats }} Seats · {{ booking.car.fuel_type }} · {{ booking.car.transmission }}
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-tiles">
+      <div class="spec-tile">
+        <div class="spec-tile-label">Pickup City</div>
+        <div class="spec-tile-value">{{ booking.pickup_location }}</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-tile-label">Pickup Date</div>
+        <div class="spec-tile-value">{{ booking.pickup_date|date:"d M Y" }}</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-tile-label">Return Date</div>
+        <div class="spec-tile-value">{{ booking.return_date|date:"d M Y" }}</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-tile-label">Rental Duration</div>
+        <div class="spec-tile-value">{{ booking.total_days }} Day{{ booking.total_days|pluralize }}</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-tile-label">Daily Rate</div>
+        <div class="spec-tile-value">{{ booking.daily_rate_snapshot|inr }} / day</div>
+      </div>
+      <div class="spec-tile">
+        <div class="spec-tile-label">Customer</div>
+        <div class="spec-tile-value">{{ booking.user.username }}</div>
+      </div>
+    </div>
+
+    {% if booking.notes %}
+    <div class="mt-2">
+      <div class="form-label">Special Requests</div>
+      <p class="text-muted mt-1 mb-0" style="font-size:0.9rem;">{{ booking.notes }}</p>
+    </div>
+    {% endif %}
+
+    <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;">
+      <button type="button" onclick="window.print()" class="btn btn-outline">
+        <i data-lucide="printer"></i>
+        <span>Print Receipt</span>
+      </button>
+      <a href="{% url 'my_bookings' %}" class="btn btn-outline">Back to My Bookings</a>
+      {% if booking.can_cancel %}
+      <form method="POST" action="{% url 'cancel_booking' booking.pk %}" onsubmit="return confirm('Cancel booking {{ booking.booking_reference }}?');">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'booking_detail' booking.pk %}">
+        <button type="submit" class="btn btn-danger-outline">
+          <i data-lucide="x-circle"></i>
+          <span>Cancel Booking</span>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
+  <aside class="card card-pad">
+    <h3 style="margin:0 0 14px;font-size:1.05rem;">Payment Summary</h3>
+    <div class="price-summary" style="margin-top:0;">
+      <div class="summary-row">
+        <span>Rate per day</span>
+        <span>{{ booking.daily_rate_snapshot|inr }}</span>
+      </div>
+      <div class="summary-row">
+        <span>Duration</span>
+        <span>{{ booking.total_days }} day{{ booking.total_days|pluralize }}</span>
+      </div>
+      <div class="summary-row">
+        <span>Roadside Assistance</span>
+        <span style="color:var(--success-text);font-weight:600;">Included</span>
+      </div>
+      <div class="summary-row total">
+        <span>Total Rental Amount</span>
+        <span>{{ booking.total_price|inr }}</span>
+      </div>
+    </div>
+
+    <div class="security-box mb-0">
+      <i data-lucide="info" style="width:18px;height:18px;flex-shrink:0;color:var(--blue-600);"></i>
+      <span>Bring your original driving licence and government ID during pickup at <strong>{{ booking.pickup_location }}</strong>.</span>
+    </div>
+  </aside>
+</div>
+{% endblock %}

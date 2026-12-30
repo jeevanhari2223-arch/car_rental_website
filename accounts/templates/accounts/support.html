@@ -1,0 +1,91 @@
+{% extends 'accounts/base.html' %}
+{% load drivego_tags %}
+
+{% block content %}
+<div class="detail-layout">
+  <section class="card card-pad">
+    <h2 style="margin:0 0 6px;font-size:1.35rem;font-weight:800;color:var(--navy-900);">Need Help With a Trip?</h2>
+    <p class="text-muted mt-0 mb-3" style="font-size:0.88rem;">Submit a request below and our India support desk will respond promptly.</p>
+
+    <form method="POST">
+      {% csrf_token %}
+      <div class="form-grid-2 mb-2">
+        <div class="form-group">
+          <label class="form-label" for="{{ form.category.id_for_label }}">Topic</label>
+          {{ form.category }}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.booking_reference.id_for_label }}">Booking Reference</label>
+          {{ form.booking_reference }}
+        </div>
+      </div>
+
+      <div class="form-group mb-2">
+        <label class="form-label" for="{{ form.subject.id_for_label }}">Subject</label>
+        {{ form.subject }}
+      </div>
+
+      <div class="form-group mb-3">
+        <label class="form-label" for="{{ form.message.id_for_label }}">Message</label>
+        {{ form.message }}
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        <i data-lucide="send"></i>
+        <span>Submit Support Request</span>
+      </button>
+    </form>
+
+    {% if tickets %}
+    <div style="margin-top:28px;border-top:1px solid var(--border);padding-top:20px;">
+      <h3 style="margin:0 0 12px;font-size:1.05rem;">Your Recent Tickets</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Subject</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tickets %}
+            <tr>
+              <td><span class="ref-code">#{{ t.pk }}</span></td>
+              <td style="font-weight:600;">{{ t.subject }}</td>
+              <td>{{ t.category }}</td>
+              <td><span class="badge {{ t.status|status_badge_class }}">{{ t.status }}</span></td>
+              <td class="text-muted">{{ t.created_at|date:"d M Y" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card card-pad" style="background:linear-gradient(135deg,var(--navy-900),var(--navy-800));color:#fff;border:none;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <i data-lucide="phone-call" style="color:#93c5fd;"></i>
+        <h3 style="margin:0;font-size:1.05rem;">24×7 Emergency Helpline</h3>
+      </div>
+      <div style="font-size:1.6rem;font-weight:800;letter-spacing:0.01em;">1800-120-4545</div>
+      <p style="margin:6px 0 0;font-size:0.84rem;color:#cbd5e1;">Toll-free across India · support@drivego.in</p>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin:0 0 8px;font-size:1.05rem;">Frequently Asked Questions</h3>
+      {% for q, a in faqs %}
+      <div class="faq-item">
+        <div class="faq-q">{{ q }}</div>
+        <p class="faq-a">{{ a }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

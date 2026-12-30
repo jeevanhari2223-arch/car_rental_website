@@ -1,0 +1,83 @@
+{% load drivego_tags %}
+<article class="car-card">
+  <div class="car-media">
+    <a href="{% url 'car_detail' car.pk %}">
+      {% if car.image %}
+      <img src="{{ car.image.url }}" alt="{{ car.full_name }}" loading="lazy">
+      {% else %}
+      <div class="car-placeholder">
+        <i data-lucide="car-front" style="width:42px;height:42px;"></i>
+        <span>{{ car.brand }}</span>
+      </div>
+      {% endif %}
+    </a>
+    <div class="car-top-badges">
+      <span class="car-category-pill">{{ car.category }}</span>
+    </div>
+    <button
+      type="button"
+      class="fav-btn {% if car.id in favourite_ids %}is-fav{% endif %}"
+      data-fav-url="{% url 'toggle_favourite' car.pk %}"
+      aria-label="{% if car.id in favourite_ids %}Remove from favourites{% else %}Save to favourites{% endif %}"
+      title="Save to favourites"
+    >
+      <i data-lucide="heart" style="width:17px;height:17px;"></i>
+    </button>
+  </div>
+
+  <div class="car-body">
+    <div class="car-head">
+      <div>
+        <div class="car-brand">{{ car.brand }}</div>
+        <h3 class="car-name">
+          <a href="{% url 'car_detail' car.pk %}">{{ car.full_name }}</a>
+        </h3>
+      </div>
+      <span class="car-rating" title="Customer rating">
+        <i data-lucide="star"></i>
+        {{ car.rating }}
+      </span>
+    </div>
+
+    <div class="car-specs">
+      <div class="car-spec" title="Seats">
+        <i data-lucide="users"></i>
+        <span>{{ car.seats }} Seats</span>
+      </div>
+      <div class="car-spec" title="Fuel type">
+        <i data-lucide="fuel"></i>
+        <span>{{ car.fuel_type }}</span>
+      </div>
+      <div class="car-spec" title="Transmission">
+        <i data-lucide="cog"></i>
+        <span>{{ car.transmission }}</span>
+      </div>
+    </div>
+
+    <div class="car-meta-row">
+      <span class="car-location">
+        <i data-lucide="map-pin"></i>
+        {{ car.location }}
+      </span>
+      {% if car.is_available %}
+      <span class="badge badge-success">Available</span>
+      {% else %}
+      <span class="badge badge-danger">Unavailable</span>
+      {% endif %}
+    </div>
+
+    <div class="car-price-row">
+      <div class="car-price">{{ car.price_per_day|inr }} <span>/ day</span></div>
+      <span class="text-muted" style="font-size:0.75rem;">{{ car.model_year }}</span>
+    </div>
+
+    <div class="car-actions">
+      <a href="{% url 'car_detail' car.pk %}" class="btn btn-outline btn-sm">View Details</a>
+      {% if car.is_available %}
+      <a href="{% url 'book_car' car.pk %}" class="btn btn-primary btn-sm">Book Now</a>
+      {% else %}
+      <span class="btn btn-outline btn-sm disabled">Unavailable</span>
+      {% endif %}
+    </div>
+  </div>
+</article>

@@ -1,0 +1,26 @@
+{% extends 'accounts/base.html' %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h2 class="section-title">Saved Favourites</h2>
+    <p class="section-subtitle">Cars you bookmarked for quick comparison and easy booking.</p>
+  </div>
+  <a href="{% url 'car_list' %}" class="btn btn-outline btn-sm">Browse More Cars</a>
+</div>
+
+{% if cars %}
+<div class="cars-grid">
+  {% for car in cars %}
+    {% include 'accounts/partials/car_card.html' %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+  <div class="empty-icon"><i data-lucide="heart" style="width:28px;height:28px;"></i></div>
+  <h3>Your wishlist is empty</h3>
+  <p>Tap the heart icon on any vehicle card to save it here for later.</p>
+  <a href="{% url 'car_list' %}" class="btn btn-primary">Explore Available Cars</a>
+</div>
+{% endif %}
+{% endblock %}

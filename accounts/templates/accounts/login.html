@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — DriveGo Car Rentals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'accounts/css/style.css' %}">
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-visual" style="background-image:url('{% static 'accounts/images/hero-banner.jpg' %}');">
+      <div class="auth-brand">
+        <div class="brand-mark">
+          <i data-lucide="car-front"></i>
+        </div>
+        <div>
+          <div class="brand-name">DriveGo</div>
+          <div class="brand-tag">India's Modern Car Rental Platform</div>
+        </div>
+      </div>
+
+      <div class="auth-hero-copy">
+        <h1>Every journey across India starts with the right drive.</h1>
+        <p>From city hatchbacks to commanding 7-seater SUVs and EVs — book transparently in INR with instant confirmation and 24×7 roadside support.</p>
+      </div>
+
+      <div class="auth-perks">
+        <div class="auth-perk"><i data-lucide="shield-check" style="width:18px;height:18px;"></i> Verified Fleet</div>
+        <div class="auth-perk"><i data-lucide="indian-rupee" style="width:18px;height:18px;"></i> Transparent INR Pricing</div>
+        <div class="auth-perk"><i data-lucide="map-pin" style="width:18px;height:18px;"></i> 10+ Indian Cities</div>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-brand mb-2" style="color:var(--navy-900);">
+          <div class="brand-mark" style="width:36px;height:36px;">
+            <i data-lucide="car-front" style="width:18px;height:18px;"></i>
+          </div>
+          <span style="font-size:1.15rem;font-weight:800;letter-spacing:-0.02em;">DriveGo</span>
+        </div>
+
+        <h2>Welcome back</h2>
+        <p class="auth-subtitle">Sign in to manage bookings, favourites, and your next trip.</p>
+
+        {% if messages %}
+        <div class="messages-stack">
+          {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }}">
+            <i data-lucide="{% if 'success' in message.tags %}check-circle-2{% elif 'error' in message.tags %}alert-circle{% else %}info{% endif %}" style="width:17px;height:17px;flex-shrink:0;"></i>
+            <span>{{ message }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'login' %}" onsubmit="return validateLoginForm()">
+          {% csrf_token %}
+          {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+          {% endif %}
+
+          <div class="form-group">
+            <label class="form-label" for="login-username">Username</label>
+            <input
+              type="text"
+              name="username"
+              id="login-username"
+              class="form-control"
+              placeholder="Enter your username"
+              autocomplete="username"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                name="password"
+                id="login-password"
+                class="form-control"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              >
+              <button
+                type="button"
+                class="password-toggle-btn"
+                onclick="togglePassword('login-password', this)"
+                aria-label="Show password"
+              >
+                <i data-lucide="eye" style="width:18px;height:18px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block mt-2">
+            <span>Sign In to DriveGo</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <p class="auth-footer-link">
+          New to DriveGo? <a href="{% url 'register' %}">Create an account</a>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="{% static 'accounts/js/main.js' %}"></script>
+</body>
+</html>
